@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine, Column, String, Integer, Boolean, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
-db = create_engine("sqlite:///banco.db")
+db = create_engine("sqlite:///data/banco.db")
 
 Base = declarative_base()
 

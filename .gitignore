@@ -2,4 +2,8 @@
 .env
 .vscode
 __pycache__
-banco.db
+.pytest_cache
+/data
+*.db
+tests/
+conftest.py
