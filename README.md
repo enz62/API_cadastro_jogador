@@ -1,6 +1,6 @@
 # API de Cadastro de Personagens
 
-API REST desenvolvida com **FastAPI**, **SQLAlchemy** e **SQLite**, com autenticação via JWT, controle de acesso por usuário/administrador e versionamento de banco de dados com Alembic.
+API REST desenvolvida com **FastAPI**, **SQLAlchemy** e **SQLite**, com autenticação via JWT, controle de acesso por usuário/administrador, versionamento de banco de dados com Alembic e execução containerizada com **Docker**.
 
 Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios personagens de RPG (mago, guerreiro, lutador, etc.), com atributos individuais (vida, força, sorte, etc.), enquanto administradores têm acesso irrestrito a todos os registros e à gestão de usuários.
 
@@ -13,6 +13,7 @@ Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios person
 - Passlib (bcrypt) — hash de senhas
 - python-jose — geração e validação de tokens JWT
 - Pydantic — validação de dados
+- Docker e Docker Compose — containerização e persistência do banco via volume
 
 ## Funcionalidades
 
@@ -26,14 +27,21 @@ Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios person
 
 ## Estrutura do projeto
 
+```
 ├── main.py                  # Inicialização da aplicação e configurações globais
 ├── models.py                # Modelos SQLAlchemy (Usuario, Personagem, Atributos)
-├── schemas.py                # Schemas Pydantic de entrada/saída
-├── dependencies.py            # Sessão de banco e verificação de token JWT
-├── auth_routes.py             # Rotas de autenticação e gestão de usuários
-├── caracter_routes.py           # Rotas de personagens e atributos
+├── schemas.py               # Schemas Pydantic de entrada/saída
+├── dependencies.py          # Sessão de banco e verificação de token JWT
+├── auth_routes.py           # Rotas de autenticação e gestão de usuários
+├── caracter_routes.py       # Rotas de personagens e atributos
 ├── seed.py                  # Script para criar o primeiro admin do sistema
-└── alembic/                 # Migrations do banco de dados
+├── alembic/                 # Migrations do banco de dados
+├── Dockerfile               # Receita da imagem da API
+├── docker-compose.yml       # Orquestração do container e do volume do banco
+├── .dockerignore            # Arquivos que não entram na imagem
+├── .env.example             # Modelo das variáveis de ambiente
+└── data/                    # Pasta do banco SQLite (criada em tempo de execução, fora do Git)
+```
 
 ## Rotas principais
 
@@ -68,52 +76,128 @@ Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios person
 - Ao excluir um personagem, seus atributos são excluídos automaticamente (cascade)
 - Todo personagem nasce com um conjunto de atributos zerados, criado junto na mesma operação
 
-## Como rodar o projeto localmente
+## Como rodar o projeto com Docker (recomendado)
+
+Pré-requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e em execução.
 
 1. Clone o repositório:
 
+```bash
 git clone <link-do-repositorio>
 cd API_cadastro_jogador
+```
+
+2. Crie o arquivo `.env` a partir do modelo:
+
+```bash
+cp .env.example .env          # Linux/macOS
+Copy-Item .env.example .env   # Windows (PowerShell)
+```
+
+Edite o `.env` e troque o valor de `SECRET_KEY`. Para gerar uma chave segura:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+3. Suba a aplicação:
+
+```bash
+docker compose up -d --build
+```
+
+4. Crie as tabelas do banco (necessário apenas na primeira execução ou se o volume for apagado):
+
+```bash
+docker compose exec api alembic upgrade head
+```
+
+5. Crie o primeiro administrador do sistema:
+
+```bash
+docker compose exec api python seed.py
+```
+
+Esse script cria um admin padrão (email e senha definidos no próprio arquivo) apenas se ainda não existir nenhum administrador no banco. A partir daí, novos admins só podem ser criados promovendo usuários já existentes, pela rota `/auth/promover_admin/{id}`.
+
+6. Acesse a documentação interativa (Swagger):
+
+http://localhost:8000/docs
+
+### Persistência do banco de dados
+
+O banco SQLite fica em `/app/data/banco.db`, dentro de um **volume Docker** (`db_data`). Os dados sobrevivem a `docker compose down` e a rebuilds da imagem.
+
+### Comandos úteis
+
+```bash
+docker compose up -d              # sobe a aplicação (ou religa, se estiver parada)
+docker compose up -d --build      # sobe reconstruindo a imagem (use após mudar o código)
+docker compose logs api           # mostra os logs da API
+docker compose stop               # para o container sem removê-lo
+docker compose down               # remove o container (o banco é mantido no volume)
+docker compose down -v            # remove também o volume — APAGA o banco de dados
+docker compose cp api:/app/data/banco.db ./banco_copia.db   # copia o banco para inspeção local
+```
+
+## Como rodar o projeto localmente (sem Docker)
+
+1. Clone o repositório e entre na pasta:
+
+```bash
+git clone <link-do-repositorio>
+cd API_cadastro_jogador
+```
 
 2. Crie e ative um ambiente virtual:
 
+```bash
 python -m venv .venv
 .venv\Scripts\activate      # Windows
+```
 
 3. Instale as dependências:
 
-pip install fastapi uvicorn sqlalchemy "passlib[bcrypt]" "python-jose[cryptography]" python-dotenv python-multipart alembic
+```bash
+pip install -r requirements.txt
+```
 
-4. Crie um arquivo .env na raiz do projeto:
+4. Crie o arquivo `.env` a partir do `.env.example` (veja a seção do Docker) e defina a `SECRET_KEY`.
 
-SECRET_KEY=sua_chave_secreta
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+5. Crie a pasta do banco de dados (o SQLite cria o arquivo, mas não a pasta):
 
-5. Rode as migrations para criar as tabelas do banco:
+```bash
+mkdir data
+```
 
+6. Rode as migrations para criar as tabelas:
+
+```bash
 alembic upgrade head
+```
 
-6. Crie o primeiro administrador do sistema:
+7. Crie o primeiro administrador do sistema:
 
+```bash
 python seed.py
+```
 
-Esse script cria um admin padrão (email e senha definidos no próprio arquivo) apenas se ainda não existir nenhum administrador no banco. A partir daí, novos admins só podem ser criados promovendo usuários já existentes, pela rota /auth/promover_admin/{id}.
+8. Inicie o servidor:
 
-7. Inicie o servidor:
-
+```bash
 uvicorn main:app --reload
+```
 
-8. Acesse a documentação interativa (Swagger):
+9. Acesse a documentação interativa (Swagger):
 
 http://127.0.0.1:8000/docs
 
 ## Testes
 
-Os testes foram realizados manualmente via Swagger, cobrindo os fluxos de cadastro, login, gestão de usuários (promoção, rebaixamento, exclusão) e CRUD de personagens e atributos.
+Os testes foram realizados manualmente via Swagger, cobrindo os fluxos de cadastro, login, gestão de usuários (promoção, rebaixamento, exclusão) e CRUD de personagens e atributos. Testes automatizados estão em desenvolvimento.
 
 ## Próximos passos
 
 - Implementar testes automatizados com pytest e httpx
-- Containerizar a aplicação com Docker
+- Separar as dependências de desenvolvimento (testes) das de produção
 - Avaliar a implementação de refresh token
