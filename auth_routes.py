@@ -4,7 +4,7 @@ from dependencies import pegar_sessao, verificar_token
 from main import bcrypt_context, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, SECRET_KEY
 from schemas import UsuarioSchema, LoginSchema
 from sqlalchemy.orm import Session
-from jose import jwt, JWTError
+from jose import jwt
 from datetime import datetime, timedelta, timezone
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -47,7 +47,7 @@ async def criar_conta(usuario_schema: UsuarioSchema,session:Session = Depends(pe
 
 @auth_router.put("/promover_admin/{id_usuario}")
 async def promover_admin(id_usuario: int , session: Session = Depends(pegar_sessao), usuario_logado: Usuario = Depends(verificar_token)):
-    if not usuario_logado.admin == True:
+    if not usuario_logado.admin:
         raise HTTPException(status_code = 401, detail = "Apenas Administradores podem promover outros usuários")
     else:
         usuario = session.query(Usuario).filter(Usuario.id == id_usuario).first()
@@ -90,11 +90,11 @@ async def deletar_usuario(id_usuario: int , session: Session = Depends(pegar_ses
     if not usuario_excluido:
         raise HTTPException(status_code = 400 , detail = "usuario não encontrado")
     else:
-        if usuario.id != id_usuario and usuario.admin == False:
+        if usuario.id != id_usuario and not usuario.admin:
             raise HTTPException(status_code = 401, detail = "Você não tem permissão para realizar essa ação")
         else:
-            total_admins = session.query(Usuario).filter(Usuario.admin == True).count()
-            if usuario_excluido.admin == True and total_admins <= 1:
+            total_admins = session.query(Usuario).filter(Usuario.admin.is_(True)).count()
+            if usuario_excluido.admin and total_admins <= 1:
                 raise HTTPException(status_code=400, detail="Não é possível remover o último administrador do sistema")
             else:
                 session.delete(usuario_excluido)
@@ -108,11 +108,11 @@ async def rebaixar_usuario(id_usuario : int , session : Session = Depends(pegar_
     usuario_rebaixado = session.query(Usuario).filter(Usuario.id == id_usuario).first()
     if not usuario_rebaixado:
         raise HTTPException(status_code = 400 , detail = "O usuario selecionado não existe")
-    elif usuario.admin == False:
+    elif not usuario.admin :
         raise HTTPException(status_code = 401 , detail = "você não tem permissão para realizar essa ação")
     else:
-        total_admins = session.query(Usuario).filter(Usuario.admin == True).count()
-        if usuario_rebaixado.admin == True and total_admins <= 1:
+        total_admins = session.query(Usuario).filter(Usuario.admin.is_(True)).count()
+        if usuario_rebaixado.admin and total_admins <= 1:
             raise HTTPException(status_code=400, detail="Não é possível remover o último administrador do sistema")
         else:
             usuario_rebaixado.admin = False

@@ -79,12 +79,12 @@ async def editar_personagem(personagemschema: PersonagemSchema , id_personagem:i
         "mensagem": "Alteração realizada com sucesso"
         }
 
-@order_router.put("/editar_personaagem/editar_atributos/{id_personagem}")
+@order_router.put("/editar_personagem/editar_atributos/{id_personagem}")
 async def editar_atributos(atributosschema: AtributosSchema , id_personagem : int , session : Session = Depends(pegar_sessao), usuario:Usuario = Depends(verificar_token)):
     personagem = session.query(Personagem).filter(Personagem.id == id_personagem ).first()
     if not personagem:
         raise HTTPException(status_code = 400, detail = "personagem não encontrado")
-    elif usuario.admin == False and  personagem.usuario_id != usuario.id:
+    elif not usuario.admin and  personagem.usuario_id != usuario.id:
         raise HTTPException(status_code = 401 , detail = "Você não tem permissão para realizar essa alteração")
     else:
         atributos_personagem = session.query(Atributos).filter(Atributos.id_personagem == id_personagem).first()

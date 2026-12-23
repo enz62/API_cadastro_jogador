@@ -2,7 +2,7 @@
 .env
 .vscode
 .git
-__pycache__
+**/__pycache__
 .pytest_cache
 data/
 **/*.db

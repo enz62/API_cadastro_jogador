@@ -1,6 +1,12 @@
+import os
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, Column, String, Integer, Boolean, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
-db = create_engine("sqlite:///data/banco.db")
+
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL" , "sqlite:///data/banco.db")
+db = create_engine(DATABASE_URL)
 
 Base = declarative_base()
 

@@ -8,7 +8,7 @@ senha_padrao = "123abc"
 Session = sessionmaker(bind=db)
 session = Session()
 
-usuario = session.query(Usuario).filter(Usuario.admin == True).first()
+usuario = session.query(Usuario).filter(Usuario.admin.is_(True)).first()
 if usuario:
     print("ja existe uma conta admin")
 else:
