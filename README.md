@@ -1,10 +1,18 @@
 # API de Cadastro de Personagens
 
-![CI](https://github.com/SEU_USUARIO/SEU_REPO/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/enz62/API_cadastro_jogador/actions/workflows/ci.yml/badge.svg)
 
 API REST desenvolvida com **FastAPI**, **SQLAlchemy** e **PostgreSQL**, com autenticação via JWT, controle de acesso por usuário/administrador, migrations com Alembic, execução com **Docker Compose**, testes automatizados com **pytest** e integração contínua com **GitHub Actions**.
 
 Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios personagens de RPG (mago, guerreiro, lutador etc.), com atributos individuais (vida, força, sorte etc.). Administradores têm acesso a todos os registros e à gestão de usuários.
+
+## Documentação (Swagger)
+
+### Autenticação
+![Rotas de autenticação](docs/rotas_auth.jpg)
+
+### Personagens
+![Rotas de personagens](docs/rotas_personagens.jpg)
 
 ## Tecnologias utilizadas
 
@@ -37,6 +45,7 @@ Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios person
 ├── caracter_routes.py        # Rotas de personagens e atributos
 ├── seed.py                   # Cria o primeiro administrador
 ├── alembic/                  # Migrations do banco de dados
+├── docs/                     # Imagens do Swagger usadas no README
 ├── tests/                    # Testes automatizados
 ├── pyproject.toml            # Configuração do pytest, coverage e Ruff
 ├── requirements.txt          # Dependências da aplicação
@@ -103,15 +112,14 @@ Para gerar uma `SECRET_KEY` segura:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-3. Suba a aplicação, crie as tabelas e o primeiro administrador:
+3. Suba a aplicação (as migrations rodam automaticamente ao iniciar) e crie o primeiro administrador:
 
 ```bash
 docker compose up -d --build
-docker compose exec api alembic upgrade head
 docker compose exec api python seed.py
 ```
 
-O `seed.py` cria um admin padrão (credenciais definidas no próprio arquivo) se ainda não existir nenhum. Use apenas em desenvolvimento.
+O `seed.py` cria o admin com `EMAIL_ADMIN` e `SENHA_ADMIN` do `.env`, se ainda não existir nenhum administrador.
 
 4. Acesse o Swagger em http://localhost:8000/docs
 
