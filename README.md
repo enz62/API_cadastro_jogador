@@ -12,7 +12,7 @@ Cada usuário pode cadastrar, visualizar, editar e excluir seus próprios person
 ![Rotas de autenticação](docs/rotas_auth.jpg)
 
 ### Personagens
-![Rotas de personagens](docs/rotas_personagens.jpg)
+![Rotas de personagens](docs/rotas_personagem.jpg)
 
 ## Tecnologias utilizadas
 
